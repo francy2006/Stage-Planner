@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#315c50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stage Planner">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Stage Planner</title>
+<style>
+:root{--green:#315c50;--mint:#e8f1ed;--ink:#20312c;--muted:#718079;--line:#e4eae7;--bg:#f6f8f7;--white:#fff;--orange:#b96b35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(22px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto}.top{padding:18px 2px 12px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}.top h1{font-size:28px;margin:5px 0}.sub{color:var(--muted);font-size:14px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #1d392b08}
+.progress-head,.month-head,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.big{font-size:30px;font-weight:750;letter-spacing:-1px}.muted{color:var(--muted);font-size:13px}.bar{height:9px;background:#edf1ef;border-radius:20px;overflow:hidden;margin:12px 0 8px}.fill{height:100%;background:var(--green);border-radius:20px;width:0}
+.month-head{margin-bottom:14px}.month-head strong{font-size:19px;text-transform:capitalize}.nav{border:1px solid var(--line);background:#fff;border-radius:12px;width:40px;height:38px;font-size:22px;color:var(--green)}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.week div{text-align:center;color:var(--muted);font-size:11px;padding:5px 0;font-weight:700}.day{min-height:54px;border:1px solid transparent;border-radius:12px;background:#f8faf9;padding:5px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink);font:inherit}.day.empty{background:transparent}.day.selected{border-color:var(--green);background:var(--mint)}.day .num{font-size:14px}.dot{width:5px;height:5px;border-radius:50%;background:var(--green)}.day.done .num{font-weight:800}.day.future .dot{background:#d39a55}.day.rest .dot{background:#aab5af}
+h2{font-size:17px;margin:0 0 12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:white;color:var(--ink);font:inherit;min-width:0}.full{grid-column:1/-1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.btn{border:0;border-radius:12px;padding:12px 14px;background:var(--green);color:white;font-weight:650;font-size:14px}.btn.secondary{background:var(--mint);color:var(--green)}.btn.ghost{background:#f1f4f2;color:#56645d}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f7f9f8;border-radius:13px;padding:12px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted)}
+.note{font-size:12px;line-height:1.45;color:var(--muted);margin:10px 2px 24px}.notice{font-size:13px;color:var(--green);min-height:18px;margin-top:8px}
+@media(max-width:370px){body{padding-left:10px;padding-right:10px}.day{min-height:47px}.stats{gap:5px}.stat{padding:9px}.stat b{font-size:18px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="eyebrow">Il tuo tirocinio</div><h1>Stage Planner</h1><div class="sub">Tieni sotto controllo le tue 100 ore, un giorno alla volta.</div></header>
+<section class="panel">
+ <div class="progress-head"><div><div class="muted">Ore completate</div><div class="big" id="doneHours">9 / 100 h</div></div><div style="text-align:right"><div class="muted">Da completare</div><strong id="remaining">91 h</strong></div></div>
+ <div class="bar"><div class="fill" id="progress"></div></div><div class="muted" id="percent">9% del percorso</div>
+</section>
+<section class="panel">
+ <div class="month-head"><button class="nav" id="prev" aria-label="Mese precedente">‹</button><strong id="monthLabel"></strong><button class="nav" id="next" aria-label="Mese successivo">›</button></div>
+ <div class="week"><div>LUN</div><div>MAR</div><div>MER</div><div>GIO</div><div>VEN</div><div>SAB</div><div>DOM</div></div>
+ <div class="days" id="calendar"></div>
+ <div class="muted" style="margin-top:10px">Pallino verde: completato · arancione: programmato · grigio: riposo</div>
+</section>
+<section class="panel">
+ <h2 id="selectedTitle">Giorno selezionato</h2>
+ <div class="formgrid">
+  <div class="field"><label for="start">Entrata</label><input id="start" type="time"></div>
+  <div class="field"><label for="end">Uscita</label><input id="end" type="time"></div>
+  <div class="field full"><label for="break">Pausa</label><select id="break"><option value="0">Nessuna</option><option value="15">15 minuti</option><option value="30">30 minuti</option><option value="45">45 minuti</option><option value="60">1 ora</option><option value="90">1 ora e 30</option><option value="120">2 ore</option></select></div>
+ </div>
+ <div class="row" style="margin-top:13px"><span class="muted">Ore nette del giorno</span><strong id="netHours">—</strong></div>
+ <div class="actions"><button class="btn" id="save">Salva orario</button><button class="btn secondary" id="complete">Segna completato</button><button class="btn ghost" id="rest">Segna riposo</button></div>
+ <div class="notice" id="notice" aria-live="polite"></div>
+</section>
+<section class="panel">
+ <h2>Riepilogo</h2><div class="stats">
+  <div class="stat"><b id="completedCount">2</b><span>giorni completati</span></div>
+  <div class="stat"><b id="plannedHours">38 h</b><span>ore programmate</span></div>
+  <div class="stat"><b id="plannedTotal">47 h</b><span>totale previsto</span></div>
+ </div>
+ <p class="note" style="margin-bottom:0">Il conteggio considera solo le ore nette, sottraendo le pause. Puoi modificare o cancellare qualsiasi giornata.</p>
+</section>
+<p class="note">I dati vengono salvati su questo dispositivo e in questo browser. Per sicurezza, usa “Esporta backup” ogni tanto e conserva il file. Se cancelli i dati di Safari o cambi dispositivo, il backup ti permette di recuperarli.</p>
+<div class="actions" style="margin:0 0 20px"><button class="btn secondary" id="export">Esporta backup</button><button class="btn ghost" id="importBtn">Importa backup</button><input id="importFile" type="file" accept="application/json" hidden></div>
+</main>
+<script>
+const KEY='stage-planner-data-v1';
+const initial={
+ "2026-12-01":{start:"09:00",end:"14:00",pause:0,status:"done"},
+ "2026-12-04":{start:"09:00",end:"13:00",pause:0,status:"done"},
+ "2026-12-09":{start:"15:30",end:"19:30",pause:0,status:"planned"},
+ "2026-12-10":{start:"14:00",end:"17:00",pause:0,status:"planned"},
+ "2026-12-11":{start:"09:00",end:"13:00",pause:0,status:"planned"},
+ "2026-12-14":{status:"rest"},"2026-12-15":{status:"rest"},
+ "2026-12-16":{start:"15:30",end:"19:30",pause:0,status:"planned"},
+ "2026-12-17":{start:"14:00",end:"17:00",pause:0,status:"planned"},
+ "2026-12-18":{start:"09:00",end:"13:00",pause:0,status:"planned"},
+ "2026-12-21":{start:"09:00",end:"13:30",pause:0,status:"planned"},
+ "2026-12-22":{start:"09:00",end:"17:00",pause:30,status:"planned"},
+ "2026-12-23":{start:"09:00",end:"13:00",pause:0,status:"planned"},
+ "2026-12-24":{status:"rest"}
+};
+let entries;
+try{entries=JSON.parse(localStorage.getItem(KEY))||structuredClone(initial)}catch(e){entries=structuredClone(initial)}
+let view=new Date(2026,11,1), selected='2026-12-09';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const fmtHours=min=>{let h=Math.floor(min/60),r=min%60;return r?`${h} h ${r} min`:`${h} h`};
+function duration(e){if(!e?.start||!e?.end)return 0;let [sh,sm]=e.start.split(':').map(Number),[eh,em]=e.end.split(':').map(Number);let v=eh*60+em-sh*60-sm-(Number(e.pause)||0);return Math.max(0,v)}
+function totals(){let done=0,planned=0,days=0;Object.values(entries).forEach(e=>{if(e.status==='done'){done+=duration(e);days++}if(e.status==='planned')planned+=duration(e)});return{done,planned,days}}
+function render(){let y=view.getFullYear(),m=view.getMonth();$('monthLabel').textContent=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(view);let first=new Date(y,m,1),offset=(first.getDay()+6)%7,count=new Date(y,m+1,0).getDate(),out='';
+for(let i=0;i<offset;i++)out+='<div class="day empty"></div>';
+for(let d=1;d<=count;d++){let k=key(y,m,d),e=entries[k],cls=['day'];if(k===selected)cls.push('selected');if(e?.status==='done')cls.push('done');if(e?.status==='planned')cls.push('future');if(e?.status==='rest')cls.push('rest');let dot=e?.status?'<span class="dot"></span>':'';out+=`<button class="${cls.join(' ')}" data-date="${k}"><span class="num">${d}</span>${dot}</button>`}
+$('calendar').innerHTML=out;$('calendar').querySelectorAll('[data-date]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.date;loadSelected();render()}));
+let t=totals(),all=t.done+t.planned;$('doneHours').textContent=`${fmtHours(t.done)} / 100 h`;$('remaining').textContent=fmtHours(Math.max(0,6000-t.done));$('progress').style.width=Math.min(100,t.done/6000*100)+'%';$('percent').textContent=(t.done/60).toFixed(1)+'% del percorso';$('completedCount').textContent=t.days;$('plannedHours').textContent=fmtHours(t.planned);$('plannedTotal').textContent=fmtHours(all);
+}
+function loadSelected(){let e=entries[selected]||{};let [y,m,d]=selected.split('-').map(Number);$('selectedTitle').textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d));$('start').value=e.start||'';$('end').value=e.end||'';$('break').value=String(e.pause||0);$('notice').textContent=e.status==='done'?'Giornata completata':e.status==='planned'?'Orario programmato':e.status==='rest'?'Giornata segnata come riposo':'';calc()}
+function calc(){let e={start:$('start').value,end:$('end').value,pause:$('break').value};$('netHours').textContent=e.start&&e.end?fmtHours(duration(e)):'—'}
+function save(status){let start=$('start').value,end=$('end').value,pause=Number($('break').value);if(status!=='rest'&&(!start||!end||duration({start,end,pause})<=0)){$('notice').textContent='Inserisci un orario di entrata e uscita valido.';return}entries[selected]=status==='rest'?{status:'rest'}:{start,end,pause,status};persist();render();loadSelected();$('notice').textContent=status==='done'?'Giornata registrata come completata.':'Orario salvato.'}
+function persist(){localStorage.setItem(KEY,JSON.stringify(entries))}
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+['start','end','break'].forEach(id=>$(id).addEventListener('input',calc));
+$('save').onclick=()=>save('planned');$('complete').onclick=()=>save('done');$('rest').onclick=()=>save('rest');
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({version:1,entries},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='stage-planner-backup.json';a.click();URL.revokeObjectURL(url)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!data.entries||typeof data.entries!=='object')throw Error();entries=data.entries;persist();render();loadSelected();$('notice').textContent='Backup importato.'}catch(err){alert('File di backup non valido.')}e.target.value=''};
+loadSelected();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+</script></body></html>
